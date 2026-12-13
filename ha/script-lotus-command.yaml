@@ -6,11 +6,20 @@
 #   action: script.turn_on
 #   target: { entity_id: script.lotus_comanda }
 #   data: { variables: { comanda: climate, valoare: "22.0" } }
+#
+# Commands and the add-on switch each one needs:
+#   allow_climate     climate (ON, OFF or 16–28), seat_heat_driver / seat_heat_passenger (0–3),
+#                     steering_wheel_heat (ON / OFF)
+#   allow_horn_flash  flash, horn, horn_flash (any value, e.g. PRESS)
+#   allow_charging    charge_limit (50–100), battery_preheat (ON), charge_lid (OPEN / CLOSE)
+#   allow_access      lock (LOCK / UNLOCK), trunk (OPEN), windows (OPEN / CLOSE), window_vent (ON / OFF)
+# Everything below the climate line needs the fork https://github.com/Nucu1973/ha-lotus2mqtt-addon (0.5.0 or newer).
+# Remote engine start is left out on purpose.
 lotus_comanda:
   alias: Lotus – command to the car
   description: >-
-    climate (ON, OFF or 16–28), seat_heat_driver / seat_heat_passenger (0–3),
-    steering_wheel_heat (ON / OFF). Needs allow_climate: true in the add-on.
+    Forwards one command to the lotus2mqtt add-on: climate, seat and steering-wheel heating,
+    flash / horn, charge limit, battery preheat, charge lid, lock, trunk, windows, window vent.
   icon: mdi:car-electric
   mode: queued
   max: 5
@@ -20,7 +29,21 @@ lotus_comanda:
       required: true
       selector:
         select:
-          options: [climate, seat_heat_driver, seat_heat_passenger, steering_wheel_heat]
+          options:
+            - climate
+            - seat_heat_driver
+            - seat_heat_passenger
+            - steering_wheel_heat
+            - flash
+            - horn
+            - horn_flash
+            - battery_preheat
+            - charge_limit
+            - charge_lid
+            - lock
+            - trunk
+            - windows
+            - window_vent
     valoare:
       name: Value
       required: true
@@ -29,8 +52,10 @@ lotus_comanda:
   sequence:
     - condition: template
       value_template: >-
-        {{ comanda in ['climate','seat_heat_driver','seat_heat_passenger','steering_wheel_heat']
-           and (valoare | string | length) > 0 and (valoare | string | length) < 6 }}
+        {{ comanda in ['climate','seat_heat_driver','seat_heat_passenger','steering_wheel_heat',
+                       'flash','horn','horn_flash','battery_preheat','charge_limit','charge_lid',
+                       'lock','trunk','windows','window_vent']
+           and (valoare | string | length) > 0 and (valoare | string | length) < 8 }}
     - action: mqtt.publish
       data:
         topic: "lotus/YOUR_VIN/cmd/{{ comanda }}"
