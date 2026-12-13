@@ -12,9 +12,9 @@ Everything here sits on top of [nxt67/ha-lotus2mqtt-addon](https://github.com/nx
 |---|---|
 | [FIELDS.md](FIELDS.md) | The ~200 status fields with their meaning and value codes. Each one is marked as confirmed on the car, borrowed from sibling-brand projects, or unknown. |
 | [ha/create-raw-sensors.js](ha/create-raw-sensors.js) | Creates one Home Assistant sensor per field, so history records every change. |
-| [ha/script-lotus-command.yaml](ha/script-lotus-command.yaml) | A script that forwards climate, seat-heating and steering-wheel commands to the add-on. |
+| [ha/script-lotus-command.yaml](ha/script-lotus-command.yaml) | A script that forwards commands to the add-on: climate, seat and steering-wheel heating, flash and horn, locks, windows, trunk, charge limit, battery preheat, charge lid. |
 | [ha/result-sensor.json](ha/result-sensor.json) | A sensor showing whether the last command was accepted. |
-| [card/](card/) | The dashboard card: battery, climate with all four seats, doors and locks, tyres, service, 12 V battery, cabin air, and a position sheet with a compass next to a Google map. |
+| [card/](card/) | The dashboard card: battery, climate with all four seats, doors and locks, tyres, service, 12 V battery, cabin air, a position sheet with a compass next to a Google map, and command buttons (see [Commands](#commands)). |
 
 ## How the fields were decoded
 
@@ -53,7 +53,32 @@ The card in [card/](card/) is the one running on the author's own dashboard. Tha
 
 **Car pictures are not included.** The renders in the Lotus app belong to Lotus. `card/lotus-crop.py` cuts the four views out of your own app screenshots; put the results in `img/lotus/`.
 
-**Commands are wired but had not been tested on the car when this was published.** Starting climate takes two taps on purpose.
+The screenshot above predates the command buttons.
+
+## Commands
+
+Climate and heating commands work with the original add-on. Everything else in the table needs the fork [Nucu1973/ha-lotus2mqtt-addon](https://github.com/Nucu1973/ha-lotus2mqtt-addon) (0.5.0 or newer), where each group sits behind its own switch and is off by default.
+
+All of these were sent on 13 December 2026 with the owner standing next to the car and confirming each result by eye. The cloud answers "accepted" to every command, including the ones that do nothing, so that answer is not proof.
+
+| Command | Result on the car |
+|---|---|
+| `flash`, `horn` | Work. |
+| `lock` LOCK / UNLOCK | Works. |
+| `windows` OPEN / CLOSE | Works. |
+| `window_vent` ON / OFF | Works: all windows drop about 8 % and close again. |
+| `trunk` OPEN | Works only while the car is locked. |
+| `trunk` CLOSE | Accepted, nothing happens. Not in the card. |
+| `charge_limit` 50–100 | Works; the new limit reads back within a minute. |
+| `charge_lid` OPEN / CLOSE | Works. The lid sensors do not change. |
+| `battery_preheat` ON | Works; `hvBatteryPreheatingActive` turns true. |
+| `battery_preheat` OFF | Accepted, heating continues. The car stops by itself at temperature; the Lotus app can stop it earlier. |
+| `sunshade` (glass roof opacity) | Accepted, nothing happens. Not in the card. |
+| `sentry` | Could not be verified; the feature is not visible in this car's app. Not in the card. |
+| Charging start / stop, charge schedule | Not tested yet (needs a charger). Not in the card. |
+| Climate, seat and steering-wheel heating | Wired since the first version; not part of this test session. |
+
+In the card, anything that opens the car or starts something — unlock, trunk, windows, vent, charge lid, battery preheat, climate, flash, horn — takes a second tap within five seconds. Lock and close go on the first tap. Remote engine start is deliberately not offered anywhere.
 
 ## Privacy
 
