@@ -1,0 +1,39 @@
+# Home Assistant script that forwards a command to the lotus2mqtt add-on.
+# Keeping the VIN here (server side) means dashboards never need to know it.
+# Replace YOUR_VIN, then add this under `script:` or paste it into the script editor (YAML mode).
+#
+# Example call:
+#   action: script.turn_on
+#   target: { entity_id: script.lotus_comanda }
+#   data: { variables: { comanda: climate, valoare: "22.0" } }
+lotus_comanda:
+  alias: Lotus – command to the car
+  description: >-
+    climate (ON, OFF or 16–28), seat_heat_driver / seat_heat_passenger (0–3),
+    steering_wheel_heat (ON / OFF). Needs allow_climate: true in the add-on.
+  icon: mdi:car-electric
+  mode: queued
+  max: 5
+  fields:
+    comanda:
+      name: Command
+      required: true
+      selector:
+        select:
+          options: [climate, seat_heat_driver, seat_heat_passenger, steering_wheel_heat]
+    valoare:
+      name: Value
+      required: true
+      selector:
+        text: {}
+  sequence:
+    - condition: template
+      value_template: >-
+        {{ comanda in ['climate','seat_heat_driver','seat_heat_passenger','steering_wheel_heat']
+           and (valoare | string | length) > 0 and (valoare | string | length) < 6 }}
+    - action: mqtt.publish
+      data:
+        topic: "lotus/YOUR_VIN/cmd/{{ comanda }}"
+        payload: "{{ valoare | string }}"
+        qos: 1
+        retain: false   # the add-on ignores retained commands

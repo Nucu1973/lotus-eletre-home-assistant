@@ -1,0 +1,13 @@
+{
+  "_comment": "MQTT discovery config for a sensor showing the result of the last command. Replace YOUR_VIN and publish this JSON (without the _comment key), retained, to homeassistant/sensor/lotus_eletre/command_result/config",
+  "name": "Command result",
+  "unique_id": "lotus_eletre_rezultat_comanda",
+  "default_entity_id": "sensor.lotus_eletre_rezultat_comanda",
+  "state_topic": "lotus/YOUR_VIN/cmd_result",
+  "value_template": "{{ 'acceptată' if value_json.success else 'respinsă' }}",
+  "json_attributes_topic": "lotus/YOUR_VIN/cmd_result",
+  "json_attributes_template": "{{ {'comanda': value_json.command, 'valoare': value_json.payload, 'ora': value_json.time, 'mesaj': (value_json.message | default('')) } | tojson }}",
+  "device": { "identifiers": ["lotus_eletre"], "name": "Lotus Eletre", "manufacturer": "Lotus", "model": "Eletre" },
+  "icon": "mdi:car-info",
+  "force_update": true
+}
