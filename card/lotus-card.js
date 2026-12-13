@@ -7,7 +7,7 @@ const lx = k => { const v = st(LX + k); return v == null || v === '' || v === 'u
 const lxn = k => { const v = parseFloat(lx(k)); return isNaN(v) ? null : v; };
 const lxOn = k => { const v = lx(k); return v === 'true' || v === '1'; };
 const LX_POS = [['driver', 'față stânga'], ['passenger', 'față dreapta'], ['driverrear', 'spate stânga'], ['passengerrear', 'spate dreapta']];
-const lxUi = { temp: 22, pick: null, arm: 0, pend: null };
+const lxUi = { temp: 22, pick: null, arm: 0, pend: null, sig: null, sigT: 0, lim: null };
 const lxDir = { v: null, live: false, at: 0 }, lxHist = { at: 0, soc: null, v12: null }, lxZones = { at: 0, ids: [] };
 const lxWhen = ms => {
   if (!ms) return '–';
@@ -100,19 +100,33 @@ function eletreCard() {
 
 const lxRow = (ic, label, val, cls = '', tag = '') => `<div class="lx-rw">${mdi(ic)}<span>${label}${tag ? `<em class="lx-tag ${tag === 'ÎN PLUS' ? 'new' : ''}">${tag}</em>` : ''}</span><b class="${cls}">${val}</b></div>`;
 const lxHead = (t, s) => `<div class="lx-sh"><h2>${t}</h2><small>${s}</small></div>`;
+// Butoane de comandă. Cele care deschid ceva (descuiere, geamuri, portbagaj) cer a doua apăsare în 5 secunde.
+const lxArm = v => lxUi.sig === v && Date.now() - lxUi.sigT < 5000;
+const lxAct = (v, ic, t, n, two) => `<button class="lx-sigb ${lxArm(v) ? 'arm' : ''}" data-lx="${two ? 'act2' : 'act'}" data-v="${v}" data-n="${esc(n)}">${mdi(ic)}<span>${lxArm(v) ? (two === 2 ? 'Confirmă' : 'Apasă din nou') : t}</span></button>`;
+function lxPend() {
+  const u = lxUi, res = S(LX_RES), ra = res?.attributes || {};
+  return u.pend && Date.now() - u.pend.t < 18e4 ? `<div class="lx-pend">${mdi('progress-clock')}Comandă trimisă ${lxWhen(u.pend.t)}; mașina răspunde în cam un minut.</div>`
+    : ra.ora ? `<div class="lx-pend mu">${mdi(res.state === 'acceptată' ? 'check-circle-outline' : 'alert-circle-outline')}Ultima comandă: ${esc(res.state)} · ${lxWhen(new Date(ra.ora).getTime())}${ra.mesaj ? ' · ' + esc(ra.mesaj) : ''}</div>` : '';
+}
 
 function lxStareHtml() {
   const o = lxState(), openD = o.doors.filter(d => d.open), openW = o.wins.filter(w => w.open), unl = o.doors.filter(d => !d.locked).length;
   const ty = (t, c) => `<div class="lx-tyre ${c}"><b>${t.p == null ? '–' : fmt(t.p / 100, 1)}<small>bar</small></b>${/ l /.test(' ' + c + ' ') ? `${fmt(t.t)} °C <i class="${t.w ? 'w' : ''}">●</i>` : `<i class="${t.w ? 'w' : ''}">●</i> ${fmt(t.t)} °C`}</div>`;
   const dot = (x, y, open) => `<span class="lx-dot ${open ? 'w' : ''}" style="left:${x}%;top:${y}%"></span>`;
   const warnN = o.tyres.filter(t => t.w).length;
+  // Geamurile coborâte doar pentru aerisire (sub 10 %) se închid cu perechea comenzii de aerisire.
+  const vent = openW.length > 0 && openW.every(w => w.pos <= 10);
   return lxHead('Starea mașinii', lxWhen(o.upd)) + `<div class="lx-top">
       <div class="lx-topcar"><img src="${LX_IMG}eletre-sus.jpg?v=1" alt="" draggable="false">
         ${dot(18, 43, o.doors[0].open)}${dot(82, 43, o.doors[1].open)}${dot(18, 62, o.doors[2].open)}${dot(82, 62, o.doors[3].open)}${dot(50, 7, o.hood)}${dot(50, 94, o.trunk)}
         <div class="lx-roof ${o.locked === false ? 'w' : ''}">${mdi(o.locked === false ? 'lock-open-variant' : 'lock')}</div></div>
       ${ty(o.tyres[0], 'l f')}${ty(o.tyres[1], 'r f')}${ty(o.tyres[2], 'l b')}${ty(o.tyres[3], 'r b')}
     </div>
-    <div class="lx-grp first">Uși și încuietori</div><div class="lx-rows">
+    <div class="lx-grp first">Comenzi</div>
+    <div class="lx-sig x3">${lxAct('lock|LOCK', 'lock', 'Încuie', 'Încuiere')}${lxAct('lock|UNLOCK', 'lock-open-variant', 'Descuie', 'Descuiere', 2)}${lxAct('trunk|OPEN', 'car-back', 'Portbagaj', 'Portbagaj: deschidere', 2)}</div>
+    <div class="lx-sig x3 nx">${lxAct('window_vent|ON', 'window-open-variant', 'Aerisire', 'Geamuri: aerisire', 2)}${lxAct('windows|OPEN', 'window-open', 'Deschide', 'Geamuri: deschidere', 2)}${lxAct(vent ? 'window_vent|OFF' : 'windows|CLOSE', 'window-closed', 'Închide', 'Geamuri: închidere')}</div>
+    ${lxPend()}
+    <div class="lx-grp">Uși și încuietori</div><div class="lx-rows">
       ${lxRow('lock-outline', 'Închidere centralizată', o.locked == null ? '–' : o.locked ? 'încuiată' : 'descuiată', o.locked ? 'ok' : 'warn')}
       ${lxRow('car-door', 'Uși · 4', openD.length ? 'deschisă: ' + openD.map(d => d.n).join(', ') : 'închise' + (unl ? ', descuiate' : ', încuiate'), openD.length ? 'warn' : 'ok')}
       ${lxRow('car-back', 'Portbagaj', (o.trunk ? 'deschis' : 'închis') + (o.trunk ? '' : o.trunkLocked ? ', încuiat' : ', descuiat'), o.trunk ? 'warn' : 'ok')}
@@ -150,6 +164,7 @@ function lxBatHtml() {
   const o = lxState();
   const note = o.chg ? ['ev-station', 'Se încarcă' + (o.ttf ? ' · încă ' + (o.ttf >= 60 ? Math.floor(o.ttf / 60) + ' h ' : '') + (o.ttf % 60) + ' min până la limită' : '')] : o.plug ? ['power-plug-outline', 'Cablul e conectat, dar nu încarcă.'] : ['power-plug-off-outline', 'Cablul de încărcare nu e conectat.'];
   const s1 = lxSpark(lxHist.soc, '#f5e04b', '%', 0), s2 = lxSpark(lxHist.v12, '#8fd3ff', 'V', 1);
+  const lim = lxUi.lim ?? o.limit ?? 80, limNew = lxUi.lim != null && lxUi.lim !== o.limit;
   return lxHead('Baterie', lxWhen(o.upd)) + `<div class="lx-side"></div>
     <div class="lx-range"><b>${fmt(o.range)}</b><small>km</small></div>
     <div class="lx-lvl"><div class="r"><span>Acum</span><b>${fmt(o.soc)} %</b></div>
@@ -160,6 +175,13 @@ function lxBatHtml() {
       ${lxRow('map-marker-distance', 'Autonomie la 100 %', fmt(o.r100) + ' km')}
       ${lxRow('heat-wave', 'Preîncălzirea bateriei', o.preheat ? 'pornită' : 'oprită', o.preheat ? 'ok' : 'mu')}
     </div>
+    <div class="lx-grp">Comenzi</div>
+    <div class="lx-temp nb"><span>Limită de încărcare</span><div><button data-lx="lim" data-v="-5">${mdi('chevron-left')}</button><b>${fmt(lim)}<small> %</small></b><button data-lx="lim" data-v="5">${mdi('chevron-right')}</button></div></div>
+    ${limNew ? `<button class="lx-go" data-lx="act" data-v="charge_limit|${lim}" data-n="Limită de încărcare ${lim} %">${mdi('battery-charging-high')}Setează limita la ${fmt(lim)} %</button>` : ''}
+    ${o.preheat ? `<div class="lx-note on">${mdi('heat-wave')}Bateria se încălzește. Se oprește singură la temperatura potrivită; mai devreme, doar din aplicația Lotus.</div>`
+      : `<div class="lx-sig">${lxAct('battery_preheat|ON', 'heat-wave', 'Preîncălzește bateria', 'Preîncălzirea bateriei', 1)}</div>`}
+    <div class="lx-sig nx">${lxAct('charge_lid|OPEN', 'ev-plug-type2', 'Deschide priza', 'Capacul prizei: deschidere', 1)}${lxAct('charge_lid|CLOSE', 'ev-plug-type2', 'Închide priza', 'Capacul prizei: închidere')}</div>
+    ${lxPend()}
     <div class="lx-grp">Bateria de 12 V</div><div class="lx-rows">
       ${lxRow('car-battery', 'Tensiune', fmt(o.v12, 1) + ' V', o.v12 != null && o.v12 < 11.8 ? 'warn' : '')}
       ${lxRow('battery-charging-outline', 'Stare', o.dcdc ? 'se încarcă din bateria mare' : 'în repaus', o.dcdc ? 'ok' : 'mu')}
@@ -180,9 +202,7 @@ function lxClimaHtml() {
       : u.pick === 'w' ? `<div class="lx-pick"><span>Încălzire volan</span>${seg('steering_wheel_heat', [['OFF', 'Oprit'], ['ON', 'Pornit']], o.wheel ? 'ON' : 'OFF', 'Volan')}</div>` : '';
   const armed = Date.now() - u.arm < 5000;
   const go = o.clim ? (armed ? 'Apasă din nou ca să o opresc' : 'Oprește climatizarea') : (armed ? `Apasă din nou: pornesc la ${fmt(u.temp, 1)} °C, 15 minute` : 'Pornește climatizarea');
-  const res = S(LX_RES), ra = res?.attributes || {};
-  const pend = u.pend && Date.now() - u.pend.t < 18e4 ? `<div class="lx-pend">${mdi('progress-clock')}Comandă trimisă ${lxWhen(u.pend.t)}; mașina răspunde în cam un minut.</div>`
-    : ra.ora ? `<div class="lx-pend mu">${mdi(res.state === 'acceptată' ? 'check-circle-outline' : 'alert-circle-outline')}Ultima comandă: ${esc(res.state)} · ${lxWhen(new Date(ra.ora).getTime())}${ra.mesaj ? ' · ' + esc(ra.mesaj) : ''}</div>` : '';
+  const pend = lxPend();
   const tag = (i, n) => `${n}${o.heat[i] ? ' · căldură ' + o.heat[i] : ''}${o.vent[i] ? ' · aer ' + o.vent[i] : ''}`;
   return lxHead('Climatizare', `în mașină ${fmt(o.tin, 1)} °C · afară ${fmt(o.tout, 1)} °C`) + `<div class="lx-cab">
       <div class="lx-sg l">${seat(0)}<small>${tag(0, 'Șofer')}</small></div>
@@ -253,8 +273,12 @@ function lxPosSheet() {
       <div>${mdi('image-filter-hdr')}<b>${fmt(o.alt)} m</b><small>altitudine</small></div>
       <div>${mdi('crosshairs-gps')}<b class="${o.gps ? 'ok' : 'warn'}">${o.gps ? 'sigur' : 'slab'}</b><small>semnal GPS</small></div>
       <div data-lx="trasee">${mdi('map-marker-path')}<b>Trasee ${mdi('chevron-right')}</b><small>drumurile mașinilor</small></div>`);
+    // Găsește mașina: semnal luminos și claxon, cu a doua apăsare în 5 secunde.
+    const arm = v => lxUi.sig === v && Date.now() - lxUi.sigT < 5000;
+    const sg = (v, ic, t) => `<button class="lx-sigb ${arm(v) ? 'arm' : ''}" data-lx="sig" data-v="${v}">${mdi(ic)}<span>${arm(v) ? 'Apasă din nou' : t}</span></button>`;
+    set(sheet.querySelector('#lx-sig'), `<div class="lx-grp">Găsește mașina</div><div class="lx-sig">${sg('flash', 'car-light-high', 'Lumini')}${sg('horn', 'bullhorn-outline', 'Claxon')}</div>`);
   };
-  openSheet(`<div class="lx-sh"><h2>Poziție</h2><small id="lx-pw"></small></div><div class="lx-pos"><div class="lx-cmp" id="lx-cmp"></div><div class="lx-map" id="lx-map"><div class="lx-pin"></div><span>Mașina nu a trimis încă poziția.</span></div></div><div class="lx-st4" id="lx-pst"></div>`, upd);
+  openSheet(`<div class="lx-sh"><h2>Poziție</h2><small id="lx-pw"></small></div><div class="lx-pos"><div class="lx-cmp" id="lx-cmp"></div><div class="lx-map" id="lx-map"><div class="lx-pin"></div><span>Mașina nu a trimis încă poziția.</span></div></div><div class="lx-st4" id="lx-pst"></div><div id="lx-sig"></div>`, upd);
   sheet.dataset.kind = 'lxw'; upd(); lxLoadDir().then(upd);
 }
 function lxSheet(kind) {
@@ -267,7 +291,7 @@ function lxSheet(kind) {
 }
 function lxCmd(c, val, label) {
   if (!S(LX_CMD)) return toast('Comenzile către mașină nu sunt pregătite în Home Assistant');
-  lxUi.pend = { c, val: String(val), t: Date.now() }; lxUi.pick = null; lxUi.arm = 0;
+  lxUi.pend = { c, val: String(val), t: Date.now() }; lxUi.pick = null; lxUi.arm = 0; lxUi.sig = null; lxUi.lim = null;
   call('script', 'turn_on', { variables: { comanda: c, valoare: String(val) } }, { entity_id: LX_CMD }).then(r => r && toast(label + ' · trimis'));
   if (sheetRefresh) sheetRefresh();
 }
@@ -280,6 +304,16 @@ document.addEventListener('click', e => {
   if (a === 'pick') u.pick = u.pick === v ? null : v;
   else if (a === 'temp') { u.temp = Math.min(28, Math.max(16, u.temp + (+v))); u.arm = 0; }
   else if (a === 'cmd') { const [c, val] = v.split('|'); return lxCmd(c, val, b.dataset.n || 'Comandă'); }
+  else if (a === 'lim') u.lim = Math.min(100, Math.max(50, Math.round(((u.lim ?? lxState().limit ?? 80) + (+v)) / 5) * 5));
+  else if (a === 'act' || a === 'act2') {
+    const [c, val] = v.split('|');
+    if (a === 'act' || lxArm(v)) return lxCmd(c, val, b.dataset.n || 'Comandă');
+    u.sig = v; u.sigT = Date.now(); setTimeout(() => { if (sheetRefresh) sheetRefresh(); }, 5100);
+  }
+  else if (a === 'sig') {
+    if (u.sig === v && Date.now() - u.sigT < 5000) { u.sig = null; return lxCmd(v, 'PRESS', v === 'horn' ? 'Claxon' : 'Semnal luminos'); }
+    u.sig = v; u.sigT = Date.now(); setTimeout(() => { if (sheetRefresh) sheetRefresh(); }, 5100);
+  }
   else if (a === 'go') {
     const on = lxOn('climatestatus_preclimateactive');
     if (Date.now() - u.arm < 5000) return lxCmd('climate', on ? 'OFF' : u.temp.toFixed(1), on ? 'Climatizare: oprire' : 'Climatizare la ' + fmt(u.temp, 1) + ' °C');

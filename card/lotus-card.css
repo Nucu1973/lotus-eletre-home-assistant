@@ -86,9 +86,9 @@
 .lx-lvl .leg{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mu);margin-top:8px}.lx-lvl .leg em{font-style:normal;color:var(--y)}
 .lx-note{margin:12px 20px 10px;padding:11px 14px;border-radius:14px;background:var(--p2);font-size:13px;color:#d6d7dc;display:flex;gap:10px;align-items:center}
 .lx-note .mdi{font-size:20px;color:var(--mu)}.lx-note.on{background:rgba(61,220,151,.14);color:var(--ok)}.lx-note.on .mdi{color:var(--ok)}
-.lx-sparks{padding:8px 20px 6px;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.lx-sparks{padding:8px 20px 6px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
 .lx-sparks label{font-size:12.5px;color:var(--mu)}
-.lx-spark{display:flex;align-items:center;gap:10px}.lx-spark svg{flex:1;height:40px;min-width:0}.lx-spark span{font-size:12px;color:var(--mu);white-space:nowrap}
+.lx-spark{display:flex;align-items:center;gap:10px;min-width:0}.lx-spark svg{flex:1;width:0;height:40px;min-width:0}.lx-spark span{font-size:12px;color:var(--mu);white-space:nowrap}
 .lx-empty{padding:10px 20px 8px;font-size:13px;color:var(--mu)}
 .lx-cab{position:relative;height:262px;background:#1a1a1c url(img/lotus/eletre-interior.jpg?v=1) center 0/cover;display:flex;justify-content:space-between;align-items:flex-start;padding:20px 8% 0}
 .lx-cab:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,#141821);pointer-events:none}
@@ -138,6 +138,15 @@
 .lx-map>span{display:none;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:var(--mu);font-size:13px;padding:0 20px}
 .lx-map.none>span{display:block}.lx-map.none .lx-pin{display:none}
 @media (max-width:620px){.lx-pos{flex-direction:column;align-items:center}.lx-cmp{width:min(268px,78vw)}.lx-map{width:100%;flex:none;height:260px}}
+.lx-sig{display:flex;gap:10px;padding:12px 20px 18px}
+#sheet[data-kind^="lx"] .lx-sigb{flex:1;min-width:0;min-height:50px;padding:8px 12px;border-radius:25px;background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:.01em;transition:background .3s,color .3s}
+#sheet[data-kind^="lx"] .lx-sigb .mdi{font-size:21px}
+#sheet[data-kind^="lx"] .lx-sigb.arm{background:#fff;color:#17181b}
+.lx-sig.x3{gap:8px}.lx-sig.nx{padding-top:0;margin-top:-8px}
+#sheet[data-kind^="lx"] .lx-sig.x3 .lx-sigb{font-size:13.5px;padding:8px 6px;gap:6px;min-height:46px}
+#sheet[data-kind^="lx"] .lx-sig.x3 .lx-sigb .mdi{font-size:19px}
+#sheet[data-kind^="lx"] .lx-sigb span{white-space:nowrap}
+.lx-temp.nb{border-top:0}.lx-temp b small{font-size:14px;color:var(--mu);font-weight:500;letter-spacing:0}
 .lx-pm{display:flex;align-items:flex-end;padding:8px 20px 0;gap:12px}
 .lx-pm b{font-size:46px;line-height:1;font-weight:200;letter-spacing:-.035em}.lx-pm b small{font-size:14px;color:var(--mu);margin-left:4px;font-weight:500;letter-spacing:0}
 .lx-pm span{flex:1;text-align:right;font-weight:700;font-size:15px;padding-bottom:5px}
